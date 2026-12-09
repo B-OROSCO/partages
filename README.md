@@ -16,7 +16,7 @@ Application PHP : tout hébergement PHP 7.4+ avec MySQL / MariaDB ou PostgreSQL 
 
 ## Publication sur LWS
 
-- **Automatiquement** : le workflow `.github/workflows/deploy-lws.yml` teste le code puis publie le dossier `public/` par FTP à chaque mise à jour de `main`. Renseignez une fois, dans *Settings → Secrets and variables → Actions*, les variables `FTP_SERVER`, `FTP_USERNAME` et `FTP_DIR` (dossier web, ex. `htdocs/`), ainsi que le secret `FTP_PASSWORD`.
+- **Automatiquement** : le workflow `.github/workflows/deploy-lws.yml` teste le code puis publie le dossier `public/` par FTP à chaque mise à jour de `main`. Renseignez une fois, dans *Settings → Secrets and variables → Actions*, `FTP_SERVER` et `FTP_USERNAME` (en variables ou en secrets), la variable `FTP_DIR` (dossier web, ex. `htdocs/` ; `FTP_SERVER_DIR` est aussi accepté) et le secret `FTP_PASSWORD`.
 - **À la main** : déposez le contenu de `public/` (avec le fichier caché `.htaccess`) dans le dossier web, via le gestionnaire de fichiers LWS ou un client FTP.
 
 ## Installation (une seule fois)

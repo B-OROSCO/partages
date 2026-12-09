@@ -1,7 +1,8 @@
 # Teste puis publie le site sur l'hébergement LWS par FTP à chaque mise à jour de main.
 # À configurer une fois dans GitHub → Settings → Secrets and variables → Actions :
-#   variables : FTP_SERVER (ex. ftp.mondomaine.fr), FTP_USERNAME, FTP_DIR (ex. htdocs/ ou htdocs/partages/)
-#   secret    : FTP_PASSWORD
+#   FTP_SERVER (ex. ftp.mondomaine.fr) et FTP_USERNAME : en variables ou en secrets, au choix
+#   FTP_DIR (ex. htdocs/ ou htdocs/partages/) : en variable (FTP_SERVER_DIR est aussi accepté, comme pour tournoi)
+#   FTP_PASSWORD : en secret
 # Tant que FTP_SERVER n'est pas renseigné, les tests tournent mais la publication est ignorée.
 name: Publier sur LWS
 
@@ -43,23 +44,33 @@ jobs:
 
   deploy:
     needs: tests
-    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FTP_SERVER != '' }}
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    env:
+      FTP_SERVER: ${{ vars.FTP_SERVER || secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ vars.FTP_USERNAME || secrets.FTP_USERNAME }}
+      FTP_DIR: ${{ vars.FTP_DIR || vars.FTP_SERVER_DIR }}
     steps:
-      - uses: actions/checkout@v5
-      - name: Dossier distant (ajoute le « / » final si besoin)
+      - name: Configuration FTP
         id: dir
-        env:
-          FTP_DIR: ${{ vars.FTP_DIR }}
         run: |
+          if [ -z "$FTP_SERVER" ]; then
+            echo "::notice::FTP_SERVER n'est pas renseigné (Settings > Secrets and variables > Actions) : publication ignorée."
+            echo "ok=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           d="${FTP_DIR:-./}"
           case "$d" in */) ;; *) d="$d/" ;; esac
+          echo "Envoi vers : $d"
           echo "path=$d" >> "$GITHUB_OUTPUT"
+          echo "ok=1" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v5
+        if: steps.dir.outputs.ok == '1'
       - name: Envoi FTP
+        if: steps.dir.outputs.ok == '1'
         uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
-          server: ${{ vars.FTP_SERVER }}
-          username: ${{ vars.FTP_USERNAME }}
+          server: ${{ env.FTP_SERVER }}
+          username: ${{ env.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           local-dir: ./public/
           server-dir: ${{ steps.dir.outputs.path }}
