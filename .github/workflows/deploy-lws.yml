@@ -1,0 +1,72 @@
+# Teste puis publie le site sur l'hébergement LWS par FTP à chaque mise à jour de main.
+# À configurer une fois dans GitHub → Settings → Secrets and variables → Actions :
+#   variables : FTP_SERVER (ex. ftp.mondomaine.fr), FTP_USERNAME, FTP_DIR (ex. htdocs/ ou htdocs/partages/)
+#   secret    : FTP_PASSWORD
+# Tant que FTP_SERVER n'est pas renseigné, les tests tournent mais la publication est ignorée.
+name: Publier sur LWS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-lws-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: partages
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '7.4'
+          extensions: pdo_sqlite, pdo_mysql, gd, curl, mbstring
+      - name: Tests (SQLite)
+        run: sh tests/run.sh
+      - name: Tests (MySQL / MariaDB, comme chez LWS)
+        run: sh tests/run.sh
+        env:
+          PX_DB: mysql
+          PX_DB_USER: root
+          PX_DB_PASS: root
+
+  deploy:
+    needs: tests
+    if: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.FTP_SERVER != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Dossier distant (ajoute le « / » final si besoin)
+        id: dir
+        env:
+          FTP_DIR: ${{ vars.FTP_DIR }}
+        run: |
+          d="${FTP_DIR:-./}"
+          case "$d" in */) ;; *) d="$d/" ;; esac
+          echo "path=$d" >> "$GITHUB_OUTPUT"
+      - name: Envoi FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ vars.FTP_SERVER }}
+          username: ${{ vars.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./public/
+          server-dir: ${{ steps.dir.outputs.path }}
+          # Jamais envoyés ni supprimés sur le serveur : la configuration, les données et photos, la clé d'installation.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            api/config.php
+            api/data/**
+            api/AUTORISER-INSTALLATION

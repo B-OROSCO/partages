@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partages – recettes et astuces de grands-parents</title>
+<meta name="description" content="Recueillir, partager et transmettre les recettes de cuisine et les astuces de nos grands-parents, en public ou en famille.">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/app.js" defer></script>
+</head>
+<body>
+<header class="vichy">
+  <div class="top">
+    <a class="brand" href="./"><h1>Partages</h1><p>les recettes et astuces de nos grands-parents</p></a>
+    <nav aria-label="Navigation" id="nav">
+      <button class="nb" data-view="all" aria-pressed="true">Parcourir</button>
+      <button class="nb" data-view="fav" aria-pressed="false" data-auth hidden>Favoris</button>
+      <button class="nb" data-view="mine" aria-pressed="false" data-auth hidden>Mes fiches</button>
+      <button class="nb" id="nCircles" data-auth hidden>Cercles</button>
+      <button class="nb" id="nMod" hidden>Modération</button>
+      <button class="nb cta" id="nNew">Partager</button>
+      <button class="nb" id="nAccount">Se connecter</button>
+    </nav>
+  </div>
+</header>
+<main>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Chercher : pot-au-feu, pommes, vinaigre…" aria-label="Rechercher">
+    <div class="seg" role="group" aria-label="Type">
+      <button data-t="" aria-pressed="true">Tout</button><button data-t="recette" aria-pressed="false">Recettes</button><button data-t="astuce" aria-pressed="false">Astuces</button>
+    </div>
+    <select id="cat" aria-label="Catégorie"></select>
+    <select id="reg" aria-label="Région"></select>
+    <select id="circ" aria-label="Cercle" hidden></select>
+  </div>
+  <p class="status" id="status" role="status">Chargement…</p>
+  <div class="grid" id="grid"></div>
+  <div class="more" id="more" hidden><button class="btn">Voir plus de fiches</button></div>
+</main>
+<footer>Partages · <button id="nLegal">Confidentialité et mentions légales</button></footer>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Fiche"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast" role="status"></div>
+</body>
+</html>

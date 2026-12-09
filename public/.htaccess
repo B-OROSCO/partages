@@ -1,0 +1,54 @@
+# Partages : règles de sécurité du site (hébergement Apache, LWS).
+
+Options -Indexes
+ServerSignature Off
+DirectoryIndex index.html
+AddType image/svg+xml .svg
+AddType font/woff2 .woff2
+
+# 1. Toujours en HTTPS (le certificat SSL gratuit doit être activé dans l'espace client LWS).
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !=https
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
+
+# 2. Fichiers cachés (.htaccess, état du déploiement FTP .ftp-deploy-sync-state.json…) et fichiers internes de l'API : jamais servis.
+<IfModule mod_authz_core.c>
+  <FilesMatch "^(\.|lib\.php$|config\.php$|AUTORISER-INSTALLATION$)">
+    Require all denied
+  </FilesMatch>
+</IfModule>
+<IfModule !mod_authz_core.c>
+  <FilesMatch "^(\.|lib\.php$|config\.php$|AUTORISER-INSTALLATION$)">
+    Order allow,deny
+    Deny from all
+  </FilesMatch>
+</IfModule>
+
+# 3. En-têtes de sécurité.
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "same-origin"
+  Header always set X-Frame-Options "DENY"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  # Seul ce site fournit scripts, styles, polices et images (aucun appel à Google ni ailleurs).
+  <If "%{REQUEST_URI} !~ m#/api/install\.php#">
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+  </If>
+  # Page d'accueil, script et styles toujours revérifiés, pour recevoir les mises à jour tout de suite.
+  <FilesMatch "\.(html|js|css)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+  <FilesMatch "\.woff2$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE application/json text/html text/css application/javascript text/javascript image/svg+xml
+</IfModule>
