@@ -6,8 +6,8 @@ $fails = 0; $n = 0;
 function check(bool $ok, string $what): void { global $fails, $n; $n++; if (!$ok) { $fails++; echo "ÉCHEC  $what\n"; } else echo "ok     $what\n"; }
 
 final class Client {
-    private string $jar;
-    public function __construct(private string $base) { $this->jar = tempnam(sys_get_temp_dir(), 'px'); }
+    private $jar; private $base;
+    public function __construct(string $base) { $this->base = $base; $this->jar = tempnam(sys_get_temp_dir(), 'px'); }
     /** @return array{0:int,1:array} */
     public function call(string $a, ?array $body = null, array $params = [], bool $header = true): array {
         $ch = curl_init($this->base . '/api/index.php?' . http_build_query(['a' => $a] + $params));
